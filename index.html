@@ -1,0 +1,305 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Heart, Share2, Copy, Sparkles, Feather, 
+  Download, Search, PlusCircle, X, 
+  Camera, Type, Palette, Send, Check
+} from 'lucide-react';
+
+// --- कैटेगरीज की सूची ---
+const CATEGORIES = [
+  'सब (All)', 'मोहब्बत', 'उदासी (Sad)', 'दोस्ती', 'प्रेरणा (Motivation)', 
+  'ऐटिटूड', 'बेवफाई', 'तन्हाई', 'दुआ', 'यादें', 'हंसी-मजाक', 'ज़िन्दगी', 
+  'माँ', 'देशभक्ति', 'गुड मॉर्निंग', 'गुड नाईट', 'जन्मदिन', 'इश्क़', 
+  'दो लाइन', 'ग़ज़ल', 'नफरत', 'दर्द', 'ख्वाब', 'सफलता', 'रिश्ते', 
+  'सुविचार', 'धोखा', 'वक़्त', 'इंतज़ार', 'महफ़िल'
+];
+
+const BG_IMAGES = [
+  "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1518133910546-b6c2fb7d79e3?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&q=80&w=800",
+  "https://images.unsplash.com/photo-1531685250054-7620ffa5caea?auto=format&fit=crop&q=80&w=800"
+];
+
+const App = () => {
+  const [allShayaris, setAllShayaris] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('सब (All)');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [toast, setToast] = useState('');
+  
+  // क्रिएट शायरी स्टेट
+  const [newShayariText, setNewShayariText] = useState('');
+  const [newShayariCat, setNewShayariCat] = useState('मोहब्बत');
+  const [selectedBg, setSelectedBg] = useState(BG_IMAGES[0]);
+
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    script.async = true;
+    document.body.appendChild(script);
+
+    const mockData = [];
+    let id = 1;
+    CATEGORIES.slice(1).forEach(cat => {
+      for (let i = 0; i < 3; i++) {
+        mockData.push({
+          id: id++,
+          category: cat,
+          text: `${cat} पर एक बहुत ही भावुक और सुंदर शायरी। जीवन की राहों में मुस्कुराना सीखें।`,
+          author: "अज्ञात",
+          liked: false,
+          bg: BG_IMAGES[Math.floor(Math.random() * BG_IMAGES.length)],
+          overlay: `rgba(0,0,0,0.6)`
+        });
+      }
+    });
+    setAllShayaris(mockData);
+  }, []);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3000);
+  };
+
+  // इमेज डाउनलोड फंक्शन
+  const downloadAsImage = async (id) => {
+    if (!window.html2canvas) {
+      showToast("कृपया कुछ पल प्रतीक्षा करें...");
+      return;
+    }
+
+    const element = document.getElementById(`shayari-card-${id}`);
+    if (!element) return;
+    
+    showToast("इमेज तैयार हो रही है...");
+    
+    try {
+      const canvas = await window.html2canvas(element, { 
+        useCORS: true,
+        scale: 2,
+        backgroundColor: null
+      });
+      const image = canvas.toDataURL("image/png");
+      const link = document.createElement('a');
+      link.href = image;
+      link.download = `Shayari_Pro_${id}.png`;
+      link.click();
+      showToast("गैलरी में सेव हो गया! ⬇️");
+    } catch (err) {
+      showToast("डाउनलोड में समस्या आई!");
+    }
+  };
+
+  const handleShare = (text) => {
+    if (navigator.share) {
+      navigator.share({ title: 'Shayari Pro', text: text }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(text);
+      showToast("टेक्स्ट कॉपी हो गया!");
+    }
+  };
+
+  const postShayari = () => {
+    if (!newShayariText.trim()) return;
+    const item = {
+      id: Date.now(),
+      category: newShayariCat,
+      text: newShayariText,
+      author: "आपके द्वारा",
+      liked: true,
+      bg: selectedBg,
+      overlay: 'rgba(0,0,0,0.7)'
+    };
+    setAllShayaris([item, ...allShayaris]);
+    setIsEditorOpen(false);
+    setNewShayariText('');
+    showToast("शायरी जोड़ दी गई! ✨");
+  };
+
+  const filtered = allShayaris.filter(s => 
+    (selectedCategory === 'सब (All)' || s.category === selectedCategory) &&
+    s.text.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0c] text-white font-sans">
+      
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-[#0a0a0c]/80 backdrop-blur-xl border-b border-white/5 px-6 py-4">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <div className="bg-gradient-to-tr from-orange-500 to-pink-600 p-2 rounded-xl">
+              <Sparkles size={20} />
+            </div>
+            <h1 className="text-xl font-black tracking-tighter uppercase">Shayari <span className="text-orange-500">Editor</span></h1>
+          </div>
+
+          <div className="flex-1 max-w-md hidden sm:block relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" size={16} />
+            <input 
+              type="text" 
+              placeholder="शायरी खोजें..."
+              className="w-full bg-white/5 border border-white/10 rounded-full py-2 pl-11 pr-4 text-sm focus:ring-2 focus:ring-orange-500/50 outline-none transition-all"
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <button 
+            onClick={() => setIsEditorOpen(true)}
+            className="bg-white text-black px-5 py-2.5 rounded-full font-bold text-sm flex items-center gap-2 hover:bg-orange-500 hover:text-white transition-all active:scale-95 shadow-lg"
+          >
+            <PlusCircle size={18} /> नई शायरी लिखें
+          </button>
+        </div>
+      </header>
+
+      {/* Category Slider */}
+      <div className="bg-black/40 border-b border-white/5 overflow-x-auto no-scrollbar py-4 px-6 flex gap-3">
+        {CATEGORIES.map(cat => (
+          <button
+            key={cat}
+            onClick={() => setSelectedCategory(cat)}
+            className={`px-5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+              selectedCategory === cat ? 'bg-orange-500 text-white shadow-lg' : 'bg-white/5 text-white/50 hover:bg-white/10'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Grid Content */}
+      <main className="max-w-7xl mx-auto p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        {filtered.map((item) => (
+          <div key={item.id} className="flex flex-col gap-4">
+            <div 
+              id={`shayari-card-${item.id}`}
+              className="relative aspect-square rounded-[2rem] overflow-hidden shadow-2xl group flex flex-col justify-center items-center text-center p-10"
+            >
+              <img src={item.bg} className="absolute inset-0 w-full h-full object-cover" alt="bg" crossOrigin="anonymous" />
+              <div className="absolute inset-0" style={{ backgroundColor: item.overlay }}></div>
+              
+              <div className="relative z-10 flex flex-col gap-4">
+                <div className="w-10 h-0.5 bg-orange-500 mx-auto"></div>
+                <p className="text-xl md:text-2xl font-serif italic leading-relaxed drop-shadow-md">
+                  "{item.text}"
+                </p>
+                <p className="text-[10px] uppercase tracking-[0.4em] text-white/50 mt-4">— {item.author}</p>
+              </div>
+
+              <div className="absolute bottom-6 right-8 text-[10px] font-bold text-white/20 uppercase tracking-widest z-10">
+                Created via Shayari Pro
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button 
+                onClick={() => downloadAsImage(item.id)}
+                className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 py-3 rounded-2xl flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-widest transition-all group"
+              >
+                <Download size={16} className="text-orange-500 group-hover:scale-110 transition-transform" /> Photo Save
+              </button>
+              <button 
+                onClick={() => handleShare(item.text)}
+                className="px-6 bg-orange-500 hover:bg-orange-600 rounded-2xl flex items-center justify-center transition-all shadow-lg shadow-orange-500/20"
+              >
+                <Share2 size={18} />
+              </button>
+              <button 
+                onClick={() => {navigator.clipboard.writeText(item.text); showToast("कॉपी हो गया! 📋")}}
+                className="px-6 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl flex items-center justify-center transition-all"
+              >
+                <Copy size={18} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </main>
+
+      {/* Editor Modal */}
+      {isEditorOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md">
+          <div className="relative w-full max-w-2xl bg-[#121216] border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="p-8">
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-black uppercase tracking-tighter">अपनी शायरी डिज़ाइन करें</h3>
+                <button onClick={() => setIsEditorOpen(false)} className="p-2 hover:bg-white/5 rounded-full transition-colors"><X /></button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div className="aspect-square rounded-2xl overflow-hidden relative p-6 flex flex-col justify-center text-center">
+                  <img src={selectedBg} className="absolute inset-0 w-full h-full object-cover" alt="preview" />
+                  <div className="absolute inset-0 bg-black/60"></div>
+                  <p className="relative z-10 text-sm italic">"{newShayariText || 'यहाँ आपकी शायरी दिखेगी...'}"</p>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-[10px] font-bold text-white/30 uppercase mb-2 block">शायरी लिखें</label>
+                    <textarea 
+                      className="w-full bg-white/5 border border-white/10 rounded-xl p-4 text-sm outline-none focus:border-orange-500 h-32 resize-none transition-all"
+                      placeholder="लिखना शुरू करें..."
+                      value={newShayariText}
+                      onChange={(e) => setNewShayariText(e.target.value)}
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-[10px] font-bold text-white/30 uppercase mb-2 block">कैटेगरी</label>
+                    <select 
+                      className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm outline-none appearance-none"
+                      onChange={(e) => setNewShayariCat(e.target.value)}
+                    >
+                      {CATEGORIES.slice(1).map(c => <option key={c} value={c} className="bg-neutral-900">{c}</option>)}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-bold text-white/30 uppercase mb-2 block">बैकग्राउंड चुनें</label>
+                    <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                      {BG_IMAGES.map(img => (
+                        <img 
+                          key={img} 
+                          src={img} 
+                          onClick={() => setSelectedBg(img)}
+                          className={`w-12 h-12 rounded-lg object-cover cursor-pointer border-2 transition-all ${selectedBg === img ? 'border-orange-500 scale-95 opacity-100' : 'border-transparent opacity-40 hover:opacity-70'}`}
+                          alt="thumb"
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={postShayari}
+                    className="w-full bg-white text-black py-4 rounded-xl font-black uppercase tracking-widest hover:bg-orange-500 hover:text-white transition-all flex items-center justify-center gap-2 active:scale-95"
+                  >
+                    <Send size={18} /> पोस्ट करें
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[200] bg-orange-600 text-white px-8 py-3 rounded-full font-bold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 duration-300">
+          <Check size={18} /> {toast}
+        </div>
+      )}
+
+      <style>{`
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+        .font-serif { font-family: 'Playfair Display', serif; }
+      `}</style>
+
+    </div>
+  );
+};
+
+export default App;
